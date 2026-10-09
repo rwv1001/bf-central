@@ -854,7 +854,8 @@ def _push_delivery_worker():
                         else:
                             item.attempts += 1
                             item.last_attempt_at = datetime.now(timezone.utc)
-                            logger.warning("push: %s → %s HTTP %d (item %d)", item.event_type, item.site_id, resp.status_code, item.id)
+                            body = (resp.text or "")[:300].replace("\n", " ")
+                            logger.warning("push: %s → %s HTTP %d (item %d) body=%s", item.event_type, item.site_id, resp.status_code, item.id, body)
                     except Exception as exc:
                         item.attempts += 1
                         item.last_attempt_at = datetime.now(timezone.utc)
