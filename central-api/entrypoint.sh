@@ -16,6 +16,8 @@ echo "Database ready."
 exec gunicorn \
     --bind 0.0.0.0:5000 \
     --workers "${GUNICORN_WORKERS:-2}" \
-    --timeout 30 \
+    --worker-class gthread \
+    --threads "${GUNICORN_THREADS:-4}" \
+    --timeout "${GUNICORN_TIMEOUT:-120}" \
     --access-logfile - \
     app:app

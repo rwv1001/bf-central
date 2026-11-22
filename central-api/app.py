@@ -872,4 +872,10 @@ with app.app_context():
     db.create_all()
     logger.info("Database tables verified/created")
 
-threading.Thread(target=_push_delivery_worker, daemon=True, name="push-delivery").start()
+from backups import init_backups  # noqa: E402
+
+init_backups(app, db, require_site_key)
+
+# One-shot tools (restore_backup.py) import this module and must not deliver.
+if os.environ.get("BF_CENTRAL_NO_WORKERS") != "1":
+    threading.Thread(target=_push_delivery_worker, daemon=True, name="push-delivery").start()
