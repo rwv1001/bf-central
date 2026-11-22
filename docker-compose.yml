@@ -28,21 +28,34 @@ services:
       DATABASE_URL: postgresql://${DB_USER:-central_user}:${DB_PASSWORD}@db:5432/${DB_NAME:-bf_central}
       ADMIN_KEY: ${ADMIN_KEY:?ADMIN_KEY is required}
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
+      CENTRAL_DOMAIN: ${CENTRAL_DOMAIN:-}
+      CENTRAL_SITE_ADDRESSES: ${CENTRAL_SITE_ADDRESSES:-}
+      # Recovery PUBLIC key (base64). Without it central stores the sites'
+      # bundles but cannot back itself up.
+      BACKUP_PUBLIC_KEY: ${BACKUP_PUBLIC_KEY:-}
+      BACKUP_KEEP_PER_SITE: ${BACKUP_KEEP_PER_SITE:-7}
+      BACKUP_KEEP_CENTRAL: ${BACKUP_KEEP_CENTRAL:-14}
+    volumes:
+      - backups:/data/backups
     networks:
       - internal
     depends_on:
       db:
         condition: service_healthy
 
-  # ── Caddy (HTTP reverse proxy, LAN-only) ────────────────────────────────────
+  # ── Caddy (reverse proxy) ───────────────────────────────────────────────────
+  # Serves whatever CENTRAL_SITE_ADDRESSES lists. The default is plain HTTP on
+  # CENTRAL_DOMAIN, as before. See README.md ("Turning on HTTPS").
   caddy:
     image: caddy:2-alpine
     container_name: bf-central-caddy
     restart: unless-stopped
     ports:
       - "80:80"
+      - "443:443"
     environment:
       CENTRAL_DOMAIN: ${CENTRAL_DOMAIN:?CENTRAL_DOMAIN is required}
+      CENTRAL_SITE_ADDRESSES: ${CENTRAL_SITE_ADDRESSES:-http://${CENTRAL_DOMAIN}}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./data/caddy/data:/data
@@ -55,3 +68,7 @@ services:
 networks:
   internal:
     driver: bridge
+
+volumes:
+  # Encrypted bundles from every site plus central's own (see backups.py).
+  backups:
