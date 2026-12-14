@@ -873,8 +873,10 @@ with app.app_context():
     logger.info("Database tables verified/created")
 
 from backups import init_backups  # noqa: E402
+from site_monitor import init_site_monitor  # noqa: E402
 
 init_backups(app, db, require_site_key)
+init_site_monitor(app, db)
 
 # One-shot tools (restore_backup.py) import this module and must not deliver.
 if os.environ.get("BF_CENTRAL_NO_WORKERS") != "1":
